@@ -11,6 +11,13 @@ namespace Handicaps.Patches
         [HarmonyPrefix]
         private static void Prefix(Hittable __instance, PlayerGolfer hitter)
         {
+            // Only golf balls. Players, carts and everything else get hit at normal strength.
+            if (!__instance.AsEntity.IsGolfBall)
+            {
+                CurrentHitter = null;
+                return;
+            }
+
             CurrentHitter = hitter;
             SwingDragPatch.OnHit(__instance, hitter);
         }
