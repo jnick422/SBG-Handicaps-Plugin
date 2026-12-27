@@ -19,6 +19,7 @@ public class HandicapPlugin : BaseUnityPlugin
     // already be inlined into it, and a later patch on that method would never run.
     private static readonly Type[] PatchClasses =
     [
+        typeof(SwingGaugePatch),
         typeof(SwingHitSpeedPatch),
         typeof(SwingHitterPatch),
         typeof(RegisterHandlersOnClientStartPatch),
@@ -46,7 +47,7 @@ public class HandicapPlugin : BaseUnityPlugin
         }
 
         HandicapNetwork.RegisterHandlers();
-        CourseManager.MatchStateChanged += Data.StartingScores.OnMatchStateChanged;
+        CourseManager.MatchStateChanged += StartingScores.OnMatchStateChanged;
 
         Logger.LogInfo($"Plugin {PluginInfo.PLUGIN_NAME} version {PluginInfo.PLUGIN_VERSION} is loaded!");
     }
