@@ -9,7 +9,11 @@ namespace Handicaps.Patches
         internal static PlayerGolfer CurrentHitter;
 
         [HarmonyPrefix]
-        private static void Prefix(PlayerGolfer hitter) => CurrentHitter = hitter;
+        private static void Prefix(Hittable __instance, PlayerGolfer hitter)
+        {
+            CurrentHitter = hitter;
+            SwingDragPatch.OnHit(__instance, hitter);
+        }
 
         // A finalizer also runs if the swing throws, so a hitter never leaks into the next hit.
         [HarmonyFinalizer]

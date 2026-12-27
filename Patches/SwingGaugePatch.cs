@@ -7,9 +7,9 @@ using Handicaps.Data;
 
 namespace Handicaps.Patches
 {
-     /// <summary>
-    /// Makes the power gauge match. The game predicts distances from its own copy of the hit speed
-    /// at zero and full power, so both are scaled as they are handed to the prediction.
+    /// <summary>
+    /// Makes the power gauge match. The game predicts distances from its own copies of the hit speed
+    /// (at zero and full power) and the air drag, so all three are scaled as they are handed over.
     /// </summary>
     [HarmonyPatch]
     internal static class SwingGaugePatch
@@ -22,38 +22,52 @@ namespace Handicaps.Patches
         [HarmonyTranspiler]
         private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
         {
-            MethodInfo scale = AccessTools.Method(typeof(SwingGaugePatch), nameof(ScaleForLocalPlayer));
-            int scaled = 0;
+            MethodInfo scaleSpeed = AccessTools.Method(typeof(SwingGaugePatch), nameof(ScaleSpeed));
+            MethodInfo scaleDrag = AccessTools.Method(typeof(SwingGaugePatch), nameof(ScaleDrag));
+            var scaled = new List<string>();
 
             foreach (CodeInstruction code in instructions)
             {
-                if (code.opcode == OpCodes.Stfld && code.operand is FieldInfo field &&
-                    (field.Name == "fullInitialSpeed" || field.Name == "baseInitialSpeed"))
+                MethodInfo scale = null;
+                if (code.opcode == OpCodes.Stfld && code.operand is FieldInfo field)
                 {
-                    var store = new CodeInstruction(code.opcode, code.operand);
-                    code.opcode = OpCodes.Call;
-                    code.operand = scale;
-                    scaled++;
+                    if (field.Name == "fullInitialSpeed" || field.Name == "baseInitialSpeed")
+                        scale = scaleSpeed;
+                    else if (field.Name == "airDragCoefficient")
+                        scale = scaleDrag;
+
+                    if (scale != null)
+                        scaled.Add(field.Name);
+                }
+
+                if (scale == null)
+                {
                     yield return code;
-                    yield return store;
                     continue;
                 }
 
+                // Turn the store itself into the call and add a new store after it. Any branch that
+                // jumped to the store then goes through the scaling as well.
+                var store = new CodeInstruction(code.opcode, code.operand);
+                code.opcode = OpCodes.Call;
+                code.operand = scale;
                 yield return code;
+                yield return store;
             }
 
-            if (scaled == 0)
-                HandicapPlugin.Logger.LogError("The power gauge speeds were not found; the gauge will ignore handicaps.");
-            else
-                HandicapPlugin.Logger.LogInfo($"Power gauge: scaling {scaled} speed value(s)");
+            HandicapPlugin.Logger.LogInfo($"Power gauge: scaling {string.Join(", ", scaled)}");
         }
 
-        private static float ScaleForLocalPlayer(float speed)
+        private static float ScaleSpeed(float speed) => speed * LocalHandicap().SpeedScale;
+
+        private static float ScaleDrag(float drag) => drag * LocalHandicap().DragScale;
+
+        private static PlayerHandicap LocalHandicap()
         {
             PlayerInfo local = GameManager.LocalPlayerInfo;
             return local == null || local.PlayerId == null
-                ? speed
-                : speed * HandicapState.Get(local.PlayerId.Guid).PowerScale;
+                ? PlayerHandicap.Default
+                : HandicapState.Get(local.PlayerId.Guid);
         }
     }
 }
