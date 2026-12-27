@@ -8,6 +8,9 @@ namespace Handicaps.Network
 
         private static bool _serializersRegistered;
 
+        /// <summary>
+        /// Ensure writer and reader for typed messages are instantiated
+        /// </summary>
         public static void EnsureSerializers()
         {
             if (_serializersRegistered)
@@ -30,6 +33,9 @@ namespace Handicaps.Network
             _serializersRegistered = true;
         }
 
+        /// <summary>
+        /// Register message handlers and ensure message serializers are instantiated.
+        /// </summary>
         public static void RegisterHandlers()
         {
             EnsureSerializers();
@@ -55,13 +61,16 @@ namespace Handicaps.Network
             });
         }
 
+        /// <summary>
+        /// Add broadcasting of sync'd message to non host players
+        /// </summary>
         public static void HostBroadcastAll()
         {
             if (!NetworkServer.active)
                 return;
 
             EnsureSerializers();
-            
+
             foreach (var kvp in HandicapState.All)
             {
                 NetworkServer.SendToAll(new HandicapSyncMessage
