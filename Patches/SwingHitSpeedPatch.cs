@@ -1,4 +1,3 @@
-using System;
 using HarmonyLib;
 using Handicaps.Data;
 
@@ -15,7 +14,10 @@ namespace Handicaps.Patches
             if (hitter == null || hitter.PlayerInfo == null || hitter.PlayerInfo.PlayerId == null)
                 return;
 
-            __result *= HandicapState.Get(hitter.PlayerInfo.PlayerId.Guid).PowerScale;
+            ulong guid = hitter.PlayerInfo.PlayerId.Guid;
+            float before = __result;
+            __result *= HandicapState.Get(guid).PowerScale;
+            HandicapPlugin.Logger.LogInfo($"Hit speed for {guid}: {before} -> {__result}");
         }
     }
 }
