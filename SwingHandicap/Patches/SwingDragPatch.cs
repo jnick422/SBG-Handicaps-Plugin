@@ -36,7 +36,6 @@ namespace SwingHandicap.Patches
             {
                 yield return code;
 
-                // Air drag only (default, rocket driver, ...). Rolling on the ground stays the same.
                 bool loadsAirDrag = code.operand switch
                 {
                     MethodInfo getter => getter.ReturnType == typeof(float) && getter.Name.EndsWith("AirDragFactor"),
@@ -48,7 +47,8 @@ namespace SwingHandicap.Patches
                 if (!loadsAirDrag)
                     continue;
 
-                yield return new CodeInstruction(OpCodes.Ldarg_0);      // the ball
+                //This is the code instruction for the ball
+                yield return new CodeInstruction(OpCodes.Ldarg_0); 
                 yield return new CodeInstruction(OpCodes.Call, scale);
                 scaled++;
             }
