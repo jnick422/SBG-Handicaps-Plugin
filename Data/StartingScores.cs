@@ -14,32 +14,25 @@ namespace Handicaps.Data
         private static readonly FieldInfo PlayerStatesField =
             AccessTools.Field(typeof(CourseManager), "playerStates");
 
-        // True from the driving range until the first hole has ended.
-        private static bool _firstHole = true;
+        // Get the actual index of the current hole instead of just relying on first hole on game start. Seems like event not firing on subsequent games.
+        private static readonly FieldInfo HoleIndexField =
+            AccessTools.Field(typeof(CourseManager), "currentHoleCourseIndex");
 
         public static void OnMatchStateChanged(MatchState previous, MatchState current)
         {
             try
             {
-                HandicapPlugin.Logger.LogInfo(
-                    $"Match state {previous} -> {current} (host {NetworkServer.active}, first hole {_firstHole})");
-
-                if (SingletonBehaviour<DrivingRangeManager>.HasInstance)
-                {
-                    _firstHole = true;
-                    return;
-                }
-
-                if (!NetworkServer.active || !SingletonNetworkBehaviour<CourseManager>.HasInstance)
+                if (!NetworkServer.active ||
+                    SingletonBehaviour<DrivingRangeManager>.HasInstance ||
+                    !SingletonNetworkBehaviour<CourseManager>.HasInstance)
                     return;
 
-                // Both states, because a hole can skip tee-off and the game may still reset scores
-                // between the two. Nobody can have scored yet, so 0 always means "not applied".
-                bool apply = _firstHole && (current == MatchState.TeeOff || current == MatchState.Ongoing);
-                UpdateScores(SingletonNetworkBehaviour<CourseManager>.Instance, apply);
+                CourseManager course = SingletonNetworkBehaviour<CourseManager>.Instance;
+                int hole = (int)HoleIndexField.GetValue(course);
+                HandicapPlugin.Logger.LogInfo($"Match state {previous} -> {current}, hole {hole + 1}");
 
-                if (current == MatchState.Ended)
-                    _firstHole = false;
+                bool apply = hole == 0 && (current == MatchState.TeeOff || current == MatchState.Ongoing);
+                UpdateScores(course, apply);
             }
             catch (Exception e)
             {

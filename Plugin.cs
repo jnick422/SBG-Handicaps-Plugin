@@ -32,7 +32,6 @@ public class HandicapPlugin : BaseUnityPlugin
         Logger = base.Logger;
 
         _harmony = new Harmony(PluginInfo.PLUGIN_IDENTIFIER);
-        // One at a time: PatchAll stops at the first failure and takes everything after it down too.
         foreach (Type patchClass in PatchClasses)
         {
             try

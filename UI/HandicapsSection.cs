@@ -213,7 +213,7 @@ namespace Handicaps.UI
             GameObject header = CloneInactive(template.gameObject, parent);
 
             var label = header.GetComponentInChildren<TMP_Text>(true);
-            label.richText = false;     // player names may contain tags
+            label.richText = false;
             label.text = text;
             label.fontSize *= scale;
             label.fontSizeMax *= scale;

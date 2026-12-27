@@ -30,8 +30,6 @@ namespace Handicaps.Patches
                 if (code.opcode == OpCodes.Stfld && code.operand is FieldInfo field &&
                     (field.Name == "fullInitialSpeed" || field.Name == "baseInitialSpeed"))
                 {
-                    // Turn the store itself into the call and add a new store after it. Any branch
-                    // that jumped to the store then goes through the scaling as well.
                     var store = new CodeInstruction(code.opcode, code.operand);
                     code.opcode = OpCodes.Call;
                     code.operand = scale;
