@@ -15,7 +15,7 @@ namespace Handicaps.Patches
             if (hitter == null || hitter.PlayerInfo == null || hitter.PlayerInfo.PlayerId == null)
                 return;
 
-            __result *= HandicapState.Get(hitter.PlayerInfo.PlayerId.Guid).PowerScale;
+            __result *= HandicapState.Get(hitter.PlayerInfo.PlayerId.Guid).SpeedScale;
         }
     }
 }

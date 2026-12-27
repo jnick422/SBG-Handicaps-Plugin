@@ -7,16 +7,16 @@ namespace Handicaps.Data
     /// </summary>
     public static class HandicapState
     {
-        private static readonly Dictionary<ulong, PlayerHandicap> ById = [];
+        private static readonly Dictionary<ulong, PlayerHandicap> HandicapsById = [];
 
         public static void Set(ulong playerGuid, int startingScore, float powerScale)
-            => ById[playerGuid] = new PlayerHandicap(startingScore, powerScale);
+            => HandicapsById[playerGuid] = new PlayerHandicap(startingScore, powerScale);
 
         public static PlayerHandicap Get(ulong playerGuid)
-            => ById.TryGetValue(playerGuid, out var h) ? h : PlayerHandicap.Default;
+            => HandicapsById.TryGetValue(playerGuid, out var h) ? h : PlayerHandicap.Default;
 
-        public static IReadOnlyDictionary<ulong, PlayerHandicap> All => ById;
+        public static IReadOnlyDictionary<ulong, PlayerHandicap> All => HandicapsById;
 
-        public static void Clear() => ById.Clear();
+        public static void Clear() => HandicapsById.Clear();
     }
 }
