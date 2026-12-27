@@ -3,9 +3,8 @@ using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
 using HarmonyLib;
-using Handicaps.Data;
 
-namespace Handicaps.Patches
+namespace SwingHandicap.Patches
 {
     /// <summary>
     /// Makes the power gauge match. The game predicts distances from its own copies of the hit speed
@@ -55,19 +54,11 @@ namespace Handicaps.Patches
                 yield return store;
             }
 
-            HandicapPlugin.Logger.LogInfo($"Power gauge: scaling {string.Join(", ", scaled)}");
+            SwingHandicapPlugin.Logger.LogInfo($"Power gauge: scaling {string.Join(", ", scaled)}");
         }
 
-        private static float ScaleSpeed(float speed) => speed * LocalHandicap().SpeedScale;
+        private static float ScaleSpeed(float speed) => speed * SwingState.Get(GameManager.LocalPlayerInfo).SpeedScale;
 
-        private static float ScaleDrag(float drag) => drag * LocalHandicap().DragScale;
-
-        private static PlayerHandicap LocalHandicap()
-        {
-            PlayerInfo local = GameManager.LocalPlayerInfo;
-            return local == null || local.PlayerId == null
-                ? PlayerHandicap.Default
-                : HandicapState.Get(local.PlayerId.Guid);
-        }
+        private static float ScaleDrag(float drag) => drag * SwingState.Get(GameManager.LocalPlayerInfo).DragScale;
     }
 }

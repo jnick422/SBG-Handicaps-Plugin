@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>ScoreHandicap</AssemblyName>
+    <RootNamespace>ScoreHandicap</RootNamespace>
+  </PropertyGroup>
+</Project>

@@ -1,19 +1,18 @@
-﻿using System;
+using System;
 using BepInEx;
 using BepInEx.Logging;
 using HarmonyLib;
-using Handicaps.Network;
-using Handicaps.Data;
-using Handicaps.Patches;
+using SwingHandicap.Network;
+using SwingHandicap.Patches;
 
-namespace Handicaps;
+namespace SwingHandicap;
 
-[BepInPlugin(PluginInfo.PLUGIN_IDENTIFIER, PluginInfo.PLUGIN_NAME, PluginInfo.PLUGIN_VERSION)]
+/// <summary>Scales how far each player hits the ball. Everyone in the lobby needs this plugin.</summary>
+[BepInPlugin("com.jnickoloff.SwingHandicap", "Swing Handicap", "1.0.0")]
 [BepInProcess("Super Battle Golf.exe")]
-public class HandicapPlugin : BaseUnityPlugin
+public class SwingHandicapPlugin : BaseUnityPlugin
 {
     internal static new ManualLogSource Logger;
-    private Harmony _harmony;
 
     // GetSwingHitSpeed goes before its caller: once a caller has been compiled, a small method may
     // already be inlined into it, and a later patch on that method would never run.
@@ -23,22 +22,22 @@ public class HandicapPlugin : BaseUnityPlugin
         typeof(SwingHitSpeedPatch),
         typeof(SwingHitterPatch),
         typeof(SwingDragPatch),
-        typeof(RegisterHandlersOnClientStartPatch),
+        typeof(ClientStartPatch),
         typeof(RulesTabPatch),
+        typeof(MatchStartPatch),
     ];
 
     private void Awake()
     {
-        // Plugin startup logic
         Logger = base.Logger;
 
-        _harmony = new Harmony(PluginInfo.PLUGIN_IDENTIFIER);
         // One at a time: PatchAll stops at the first failure and takes everything after it down too.
+        var harmony = new Harmony("com.jnickoloff.SwingHandicap");
         foreach (Type patchClass in PatchClasses)
         {
             try
             {
-                _harmony.CreateClassProcessor(patchClass).Patch();
+                harmony.CreateClassProcessor(patchClass).Patch();
                 Logger.LogInfo($"Patched {patchClass.Name}");
             }
             catch (Exception e)
@@ -47,9 +46,7 @@ public class HandicapPlugin : BaseUnityPlugin
             }
         }
 
-        HandicapNetwork.RegisterHandlers();
-        CourseManager.MatchStateChanged += StartingScores.OnMatchStateChanged;
-
-        Logger.LogInfo($"Plugin {PluginInfo.PLUGIN_NAME} version {PluginInfo.PLUGIN_VERSION} is loaded!");
+        SwingNetwork.RegisterHandlers();
+        Logger.LogInfo("Swing Handicap is loaded!");
     }
 }

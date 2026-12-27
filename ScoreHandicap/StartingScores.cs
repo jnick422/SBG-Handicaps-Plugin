@@ -3,7 +3,7 @@ using System.Reflection;
 using HarmonyLib;
 using Mirror;
 
-namespace Handicaps.Data
+namespace ScoreHandicap
 {
     /// <summary>
     /// Gives each player their starting score on the first hole of a course. Uses the game's own
@@ -29,14 +29,14 @@ namespace Handicaps.Data
 
                 CourseManager course = SingletonNetworkBehaviour<CourseManager>.Instance;
                 int hole = (int)HoleIndexField.GetValue(course);
-                HandicapPlugin.Logger.LogInfo($"Match state {previous} -> {current}, hole {hole + 1}");
+                ScoreHandicapPlugin.Logger.LogInfo($"Match state {previous} -> {current}, hole {hole + 1}");
 
                 bool apply = hole == 0 && (current == MatchState.TeeOff || current == MatchState.Ongoing);
                 UpdateScores(course, apply);
             }
             catch (Exception e)
             {
-                HandicapPlugin.Logger.LogError($"Could not apply starting scores: {e}");
+                ScoreHandicapPlugin.Logger.LogError($"Could not apply starting scores: {e}");
             }
         }
 
@@ -47,7 +47,7 @@ namespace Handicaps.Data
             for (int i = 0; i < states.Count; i++)
             {
                 CourseManager.PlayerState state = states[i];
-                int handicap = HandicapState.Get(state.playerGuid).StartingScore;
+                int handicap = ScoreState.Get(state.playerGuid);
                 if (handicap == 0)
                     continue;
 
@@ -58,7 +58,7 @@ namespace Handicaps.Data
                     states[i] = state;      // PlayerState is a struct; assigning it back is what syncs it
                 }
 
-                HandicapPlugin.Logger.LogInfo(
+                ScoreHandicapPlugin.Logger.LogInfo(
                     $"  {state.RawName}: handicap {handicap}, course score {before} -> {states[i].courseScore}");
             }
         }

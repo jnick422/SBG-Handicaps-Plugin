@@ -1,8 +1,6 @@
-using System;
 using HarmonyLib;
-using Handicaps.Data;
 
-namespace Handicaps.Patches
+namespace SwingHandicap.Patches
 {
     /// <summary>Scales the speed of a hit by the swinging player's handicap.</summary>
     [HarmonyPatch(typeof(Hittable), "GetSwingHitSpeed")]
@@ -13,10 +11,10 @@ namespace Handicaps.Patches
         {
             float before = __result;
             PlayerGolfer hitter = SwingHitterPatch.CurrentHitter;
-            if (hitter != null && hitter.PlayerInfo != null && hitter.PlayerInfo.PlayerId != null)
-                __result *= HandicapState.Get(hitter.PlayerInfo.PlayerId.Guid).SpeedScale;
+            if (hitter != null)
+                __result *= SwingState.Get(hitter.PlayerInfo).SpeedScale;
 
-            HandicapPlugin.Logger.LogInfo($"Hit speed: {before} -> {__result}");
+            SwingHandicapPlugin.Logger.LogInfo($"Hit speed: {before} -> {__result}");
         }
     }
 }

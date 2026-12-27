@@ -1,8 +1,7 @@
 using System.Collections.Generic;
 using HarmonyLib;
-using Handicaps.Data;
 
-namespace Handicaps.Patches
+namespace SwingHandicap.Patches
 {
     /// <summary>Adjusts air drag to match the handicap of whoever hit this object last.</summary>
     [HarmonyPatch(typeof(Hittable), "ApplyAirDamping")]
@@ -10,12 +9,10 @@ namespace Handicaps.Patches
     {
         private static readonly Dictionary<Hittable, float> DragScales = [];
 
-        /// If no change remove drag
+        /// <summary>Called on every ball hit, so an unhandicapped hit puts normal drag back.</summary>
         internal static void OnHit(Hittable target, PlayerGolfer hitter)
         {
-            float scale = 1f;
-            if (hitter != null && hitter.PlayerInfo != null && hitter.PlayerInfo.PlayerId != null)
-                scale = HandicapState.Get(hitter.PlayerInfo.PlayerId.Guid).DragScale;
+            float scale = hitter == null ? 1f : SwingState.Get(hitter.PlayerInfo).DragScale;
 
             if (scale == 1f)
                 DragScales.Remove(target);
@@ -23,7 +20,7 @@ namespace Handicaps.Patches
                 DragScales[target] = scale;
         }
 
-        // Each item has a different drag factor
+        // Each kind of swing has its own drag factor
         [HarmonyPrefix]
         private static void Prefix(
             Hittable __instance,

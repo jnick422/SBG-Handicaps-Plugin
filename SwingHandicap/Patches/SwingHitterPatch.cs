@@ -1,6 +1,6 @@
 using HarmonyLib;
 
-namespace Handicaps.Patches
+namespace SwingHandicap.Patches
 {
     /// <summary>Remembers who is swinging, because GetSwingHitSpeed is not told.</summary>
     [HarmonyPatch(typeof(Hittable), "HitWithGolfSwingInternal")]
@@ -11,7 +11,7 @@ namespace Handicaps.Patches
         [HarmonyPrefix]
         private static void Prefix(Hittable __instance, PlayerGolfer hitter)
         {
-            HandicapPlugin.Logger.LogInfo($"Swing hit {__instance.name}, golf ball: {__instance.AsEntity.IsGolfBall}");
+            SwingHandicapPlugin.Logger.LogInfo($"Swing hit {__instance.name}, golf ball: {__instance.AsEntity.IsGolfBall}");
 
             // Only golf balls. Players, carts and everything else get hit at normal strength.
             if (!__instance.AsEntity.IsGolfBall)

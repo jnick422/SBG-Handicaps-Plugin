@@ -8,26 +8,28 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.Localization.Components;
 using UnityEngine.UI;
-using Handicaps.Data;
-using Handicaps.Network;
 using Object = UnityEngine.Object;
 
 namespace Handicaps.UI
 {
-    /// <summary>
-    /// The "Handicaps" section at the bottom of the Rules tab. Everything visible is a clone of a
-    /// native object (the "Cheats" header, its rule container and the Swing Power row), so fonts,
-    /// colors, sizes and centering come from the game instead of being guessed here.
-    /// </summary>
-    internal static class HandicapsSection
+    /// <summary>One slider, shown for every player. Values are whole steps.</summary>
+    internal sealed class PlayerSlider
     {
-        // Sliders run on whole-number steps, so mouse, keyboard and gamepad all snap the same way.
-        private const int ScorePerStep = 10;
-        private const int MaxScoreSteps = 50;       // +/- 500 points
-        private const int PowerPercentPerStep = 5;
-        private const int MinPowerSteps = 2;        // 10%
-        private const int MaxPowerSteps = 60;       // 300%
+        public string Label;
+        public int Min;
+        public int Max;
+        public Func<ulong, int> Read;           // player id -> step
+        public Func<int, string> Format;        // step -> text beside the slider
+        public Action<ulong, int> Write;        // player id, new step
+    }
 
+    /// <summary>
+    /// A section at the bottom of the Rules tab with one slider per player. Everything visible is a
+    /// clone of a native object (the "Cheats" header, its rule container and the Swing Power row), so
+    /// fonts, colors, sizes and centering come from the game. Only the host sees it.
+    /// </summary>
+    internal sealed class HandicapSection
+    {
         private const float DefaultRowHeight = 55f;
         private const float PlayerNameScale = 0.8f;
 
@@ -38,13 +40,25 @@ namespace Handicaps.UI
         private static readonly FieldInfo SliderNameLabelField =
             AccessTools.Field(typeof(SliderOption), "nameLabel");
 
-        private static GameObject _header;
-        private static GameObject _body;
-        private static string _builtFor;
+        private readonly string _title;
+        private readonly PlayerSlider _slider;
+
+        private MatchSetupMenu _builtIn;
+        private GameObject _header;
+        private GameObject _body;
+        private string _builtFor;
+
+        public HandicapSection(string title, PlayerSlider slider)
+        {
+            _title = title;
+            _slider = slider;
+        }
+
+        // Like the game's own rules: changeable in the driving range, read-only during a match.
         private static bool CanEdit => SingletonBehaviour<DrivingRangeManager>.HasInstance;
 
         /// <summary>Builds the section, or rebuilds it if the player list changed since last time.</summary>
-        public static void Refresh(MatchSetupMenu menu)
+        public void Refresh(MatchSetupMenu menu)
         {
             if (menu == null || menu.rules == null)
                 return;
@@ -62,7 +76,7 @@ namespace Handicaps.UI
             // The game refreshes players often. Leaving an up-to-date section alone means a slider
             // is never destroyed while the host is dragging it.
             string wanted = $"{CanEdit}\n{Describe(states)}";
-            if (_header != null && _body != null && _builtFor == wanted)
+            if (_header != null && _body != null && _builtIn == menu && _builtFor == wanted)
                 return;
 
             Remove();
@@ -72,6 +86,7 @@ namespace Handicaps.UI
             try
             {
                 Build(menu.rules, states);
+                _builtIn = menu;
                 _builtFor = wanted;
             }
             catch
@@ -81,10 +96,11 @@ namespace Handicaps.UI
             }
         }
 
-        private static void Remove()
+        private void Remove()
         {
             Discard(ref _header);
             Discard(ref _body);
+            _builtIn = null;
             _builtFor = null;
         }
 
@@ -107,7 +123,7 @@ namespace Handicaps.UI
             return sb.ToString();
         }
 
-        private static void Build(MatchSetupRules rules, List<CourseManager.PlayerState> states)
+        private void Build(MatchSetupRules rules, List<CourseManager.PlayerState> states)
         {
             var sliders = (Dictionary<MatchSetupRules.Rule, SliderOption>)SliderLookupField.GetValue(rules);
             var dropdowns = (Dictionary<MatchSetupRules.Rule, DropdownOption>)OnOffDropdownLookupField.GetValue(rules);
@@ -127,46 +143,27 @@ namespace Handicaps.UI
 
             Transform list = cheatsBody.parent;
 
-            _header = CloneHeader(cheatsHeader, list, "Handicaps", 1f);
-            _header.name = "Handicaps";
+            _header = CloneHeader(cheatsHeader, list, _title, 1f);
+            _header.name = _title;
             _header.transform.SetSiblingIndex(cheatsBody.GetSiblingIndex() + 1);
 
             _body = CloneBody(cheatsBody, list);
-            _body.name = "Handicaps Rules";
+            _body.name = $"{_title} Rules";
             _body.transform.SetSiblingIndex(_header.transform.GetSiblingIndex() + 1);
 
             foreach (CourseManager.PlayerState state in states)
-                AddPlayer(state.playerGuid, state.RawName, cheatsHeader, cheatsBody, cheatsRow.transform, sliderTemplate);
+            {
+                ulong guid = state.playerGuid;
+                CloneHeader(cheatsHeader, _body.transform, state.RawName, PlayerNameScale).name = $"{_title} Name {guid}";
+                AddSlider(sliderTemplate, CreateSlot(cheatsBody, cheatsRow.transform), cheatsRow.transform, _slider.Label,
+                    _slider.Min, _slider.Max, _slider.Read(guid), _slider.Format, step => _slider.Write(guid, step));
+            }
 
             LayoutRebuilder.MarkLayoutForRebuild((RectTransform)list);
         }
 
-        private static void AddPlayer(
-            ulong guid, string playerName,
-            Transform cheatsHeader, Transform cheatsBody, Transform cheatsRow, SliderOption sliderTemplate)
-        {
-            Transform body = _body.transform;
-            PlayerHandicap current = HandicapState.Get(guid);
-
-            CloneHeader(cheatsHeader, body, playerName, PlayerNameScale).name = $"Handicap Name {guid}";
-
-            AddSlider(sliderTemplate, CreateSlot(cheatsBody, cheatsRow), cheatsRow, "Starting Score",
-                -MaxScoreSteps, MaxScoreSteps,
-                Mathf.RoundToInt(current.StartingScore / (float)ScorePerStep),
-                step => (step * ScorePerStep).ToString("+0;-0;0"),
-                step => HandicapNetwork.HostSetAndBroadcast(
-                    guid, step * ScorePerStep, HandicapState.Get(guid).PowerScale));
-
-            AddSlider(sliderTemplate, CreateSlot(cheatsBody, cheatsRow), cheatsRow, "Swing Power",
-                MinPowerSteps, MaxPowerSteps,
-                Mathf.RoundToInt(current.PowerScale * 100f / PowerPercentPerStep),
-                step => $"{step * PowerPercentPerStep}%",
-                step => HandicapNetwork.HostSetAndBroadcast(
-                    guid, HandicapState.Get(guid).StartingScore, step * PowerPercentPerStep / 100f));
-        }
-
         /// <summary>Returns the parent for a new row, copying the wrapper native rows sit in, if any.</summary>
-        private static Transform CreateSlot(Transform cheatsBody, Transform cheatsRow)
+        private Transform CreateSlot(Transform cheatsBody, Transform cheatsRow)
         {
             if (cheatsRow.parent == cheatsBody)
                 return _body.transform;

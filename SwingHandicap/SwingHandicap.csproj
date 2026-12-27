@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>SwingHandicap</AssemblyName>
+    <RootNamespace>SwingHandicap</RootNamespace>
+  </PropertyGroup>
+</Project>
