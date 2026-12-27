@@ -11,11 +11,12 @@ namespace Handicaps.Patches
         [HarmonyPostfix]
         private static void Postfix(ref float __result)
         {
+            float before = __result;
             PlayerGolfer hitter = SwingHitterPatch.CurrentHitter;
-            if (hitter == null || hitter.PlayerInfo == null || hitter.PlayerInfo.PlayerId == null)
-                return;
+            if (hitter != null && hitter.PlayerInfo != null && hitter.PlayerInfo.PlayerId != null)
+                __result *= HandicapState.Get(hitter.PlayerInfo.PlayerId.Guid).SpeedScale;
 
-            __result *= HandicapState.Get(hitter.PlayerInfo.PlayerId.Guid).SpeedScale;
+            HandicapPlugin.Logger.LogInfo($"Hit speed: {before} -> {__result}");
         }
     }
 }
