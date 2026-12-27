@@ -4,7 +4,13 @@ namespace Handicaps.Data
 {
     public readonly struct PlayerHandicap
     {
+        /// <summary>
+        /// Score modifier for start of game
+        /// </summary>
         public readonly int StartingScore;
+        /// <summary>
+        /// Power scale is represented from 10% to 200% in game, we will allow up to 300
+        /// </summary>
         public readonly float PowerScale; 
 
         public PlayerHandicap(int startingScore, float powerScale)

@@ -41,6 +41,7 @@ namespace Handicaps.UI
         private static GameObject _header;
         private static GameObject _body;
         private static string _builtFor;
+        private static bool CanEdit => SingletonBehaviour<DrivingRangeManager>.HasInstance;
 
         /// <summary>Builds the section, or rebuilds it if the player list changed since last time.</summary>
         public static void Refresh(MatchSetupMenu menu)
@@ -48,7 +49,7 @@ namespace Handicaps.UI
             if (menu == null || menu.rules == null)
                 return;
 
-            if (!NetworkServer.active || !SingletonBehaviour<DrivingRangeManager>.HasInstance)
+            if (!NetworkServer.active)
             {
                 Remove();
                 return;
@@ -60,7 +61,7 @@ namespace Handicaps.UI
 
             // The game refreshes players often. Leaving an up-to-date section alone means a slider
             // is never destroyed while the host is dragging it.
-            string wanted = Describe(states);
+            string wanted = $"{CanEdit}\n{Describe(states)}";
             if (_header != null && _body != null && _builtFor == wanted)
                 return;
 
@@ -187,9 +188,9 @@ namespace Handicaps.UI
             var option = row.GetComponent<SliderOption>();
             ((TMP_Text)SliderNameLabelField.GetValue(option)).text = label;
             option.Slider.wholeNumbers = true;
-            option.Slider.interactable = true;
+            option.Slider.interactable = CanEdit;
+            option.SetIsGreyedOut(!CanEdit);
             option.navigation = new Navigation { mode = Navigation.Mode.Automatic };
-            option.SetIsGreyedOut(false);
             option.SetLimits(min, max);
 
             CopyPlacement((RectTransform)nativeRow, (RectTransform)row.transform);
